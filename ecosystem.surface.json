@@ -1,0 +1,12 @@
+{
+  "schema": "nexus.capability.v1",
+  "component": "matdaemon",
+  "repository": "ItsNotAILABS/MatDaemon",
+  "role": "bounded-matrix-compute-plane",
+  "actions": ["compute.matmul","compute.similarity_top_k","compute.validate_matrices","compute.train_bounded","compute.benchmark_smoke"],
+  "produces": ["nexus.execution-receipt.v1","nexus.telemetry.v1"],
+  "consumes": ["nexus.task.v1","nexus.budget.v1","nexus.policy-decision.v1"],
+  "limits": {"arbitrary_shell":false,"network_required":false,"gpu_optional":true,"private_reasoning_export":false},
+  "proof": {"state":"source","tests_required_for_promotion":true},
+  "authority": "ItsNotAILABS/nexus"
+}
