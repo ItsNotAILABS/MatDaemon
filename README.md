@@ -2,32 +2,13 @@
   <img src="docs/assets/matdaemon-platform.svg" alt="MatDaemon platform architecture" width="100%">
 </p>
 
-<h1 align="center">MatDaemon</h1>
+# MatDaemon
 
-<p align="center">
-  AI-native matrix compute platform for agents, RAG systems, simulations, and ML automation.
-</p>
+**Bounded matrix and numerical-compute worker for agents, RAG, simulations, benchmarks and the NEXUS ecosystem.**
 
-<p align="center">
-  <a href="https://www.python.org/downloads/"><img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9+-2563eb.svg"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f59e0b.svg"></a>
-  <a href="#mcp-server"><img alt="MCP server" src="https://img.shields.io/badge/MCP-self--contained-111827.svg"></a>
-  <a href="#http-tool-api"><img alt="HTTP tool API" src="https://img.shields.io/badge/HTTP-tool_API-0f766e.svg"></a>
-  <a href="#github-callable-benchmarks"><img alt="GitHub callable" src="https://img.shields.io/badge/GitHub-callable-24292f.svg"></a>
-  <a href="#cuda-backend"><img alt="CUDA optional" src="https://img.shields.io/badge/CUDA-optional-76B900.svg"></a>
-</p>
-
-MatDaemon packages matrix multiplication as a real product surface: Python SDK, async in-process daemon, CLI, HTTP job API, HTTP tool API, self-contained MCP server, GitHub Action, benchmark harness, Docker API surface, and optional CUDA RawKernel backend.
-
-It is built for AI systems that need a small, callable compute layer without bringing in a full ML framework or inventing a one-off matrix service for every agent, RAG pipeline, simulation, or automation worker.
-
-## Why It Exists
-
-AI products keep needing the same matrix operations in different places: embedding similarity, memory routing, projection, attention-style score blocks, simulation transitions, and benchmarkable local compute. MatDaemon turns that repeated work into one installable platform with clear contracts and proof artifacts.
+MatDaemon packages dense numerical work behind stable SDK, CLI, HTTP, MCP and benchmark surfaces. It is intentionally small enough to embed in agent systems while still providing job contracts, backend selection, validation, timing metadata and execution receipts.
 
 ## Install
-
-PyPI publishing is pending. Until the first package release is uploaded, install from GitHub or from a local clone:
 
 ```bash
 python -m pip install "git+https://github.com/ItsNotAILABS/MatDaemon.git"
@@ -38,35 +19,11 @@ From source:
 ```bash
 git clone https://github.com/ItsNotAILABS/MatDaemon.git
 cd MatDaemon
-python -m pip install -e .
-python -m pip install -e .[dev,api]
+python -m pip install -e ".[dev,api]"
 pytest -q
 ```
 
-After the first PyPI release is published:
-
-```bash
-python -m pip install matdaemon
-python -m pip install "matdaemon[api]"
-python -m pip install "matdaemon[mcp]"
-```
-
-Windows ARM note: the API extra uses plain `uvicorn`, not `uvicorn[standard]`, so it does not require compiling `httptools`. The MCP server is self-contained and does not require the external `mcp` package.
-
-## Platform Surfaces
-
-| Surface | Entry point | Production use |
-| --- | --- | --- |
-| SDK | `import matdaemon as md` | embed matrix compute in Python agents and pipelines |
-| Daemon | `md.MatDaemon()` | queue in-process async matrix jobs |
-| CLI | `matdaemon matmul`, `matdaemon benchmark`, `matdaemon platform` | local operator and CI workflows |
-| HTTP API | `matdaemon serve` | sync and async matrix jobs over FastAPI |
-| HTTP Tool API | `GET /v1/tools`, `POST /v1/tools/{tool_name}` | cloud platforms and hosted agents that cannot spawn stdio MCP |
-| MCP Server | `matdaemon mcp` | tool-calling AI clients and coding platforms over stdio |
-| GitHub Action | `.github/actions/matdaemon-benchmark` | benchmark MatDaemon from GitHub Actions |
-| CUDA Backend | `backend="cuda"` | optional CuPy RawKernel GEMM on GPU hosts |
-
-## First Run
+## First compute
 
 ```python
 import numpy as np
@@ -77,94 +34,47 @@ B = np.random.randn(1024, 1024).astype(np.float32)
 C = md.matmul(A, B, backend="auto")
 ```
 
-Inspect the platform contract from the SDK or CLI:
+## Product surfaces
 
-```bash
-matdaemon platform
-```
+| Surface | Entry point |
+|---|---|
+| Python SDK | `import matdaemon as md` |
+| async daemon | `md.MatDaemon()` |
+| CLI | `matdaemon ...` |
+| HTTP API | `matdaemon serve` |
+| HTTP tool API | `/v1/tools` |
+| MCP | `matdaemon mcp` |
+| GitHub benchmark action | `.github/actions/matdaemon-benchmark` |
+| optional CUDA | `backend="cuda"` |
 
-```python
-import matdaemon as md
-
-manifest = md.get_platform_manifest()
-print(manifest["surfaces"])
-```
-
-## HTTP Mini Platform
-
-Run the API:
+## HTTP
 
 ```bash
 matdaemon serve --host 0.0.0.0 --port 8000
 ```
 
-Discover the product contract:
-
 ```bash
-curl http://localhost:8000/v1/platform
-curl http://localhost:8000/v1/use-cases
+curl http://127.0.0.1:8000/v1/platform
+curl http://127.0.0.1:8000/v1/tools
 ```
 
-Submit an async matrix job:
+Submit an async job:
 
 ```bash
-curl -X POST http://localhost:8000/v1/jobs/matmul \
+curl -X POST http://127.0.0.1:8000/v1/jobs/matmul \
   -H 'content-type: application/json' \
-  -d '{"a": [[1, 2], [3, 4]], "b": [[5, 6], [7, 8]], "backend": "numpy", "use_case": "agent-memory-routing"}'
+  -d '{"a":[[1,2],[3,4]],"b":[[5,6],[7,8]],"backend":"numpy"}'
 ```
 
-Poll and fetch result:
-
-```bash
-curl http://localhost:8000/v1/jobs/<job_id>
-curl http://localhost:8000/v1/jobs/<job_id>/result
-```
-
-## HTTP Tool API
-
-Cloud platforms, hosted agents, and serverless workflows can call the same bounded tool suite over HTTP:
-
-```bash
-curl http://localhost:8000/v1/tools
-```
-
-```bash
-curl -X POST http://localhost:8000/v1/tools/matdaemon_similarity_top_k \
-  -H 'content-type: application/json' \
-  -d '{"arguments": {"queries": [[1, 0]], "candidates": [[1, 0], [0, 1]], "k": 1}}'
-```
-
-See [docs/CLOUD.md](docs/CLOUD.md).
-
-Docker:
-
-```bash
-docker compose up --build
-```
-
-## MCP Server
-
-MatDaemon includes a self-contained MCP stdio server for coding platforms and AI clients:
+## MCP
 
 ```bash
 matdaemon mcp
 ```
 
-MCP tools:
+Primary tools include platform/backend inspection, matrix validation, matrix multiplication, similarity top-k, use-case discovery and bounded benchmark operations.
 
-| Tool | Use |
-| --- | --- |
-| `matdaemon_platform_manifest` | return product surfaces, runtime stack, install commands, and proof gates |
-| `matdaemon_backend_status` | inspect available backends and runtime environment |
-| `matdaemon_validate_matrices` | validate matrix payloads before execution |
-| `matdaemon_matmul` | multiply matrices and return result plus timing metadata |
-| `matdaemon_similarity_top_k` | rank candidate embeddings for local RAG or memory routing |
-| `matdaemon_use_cases` | list AI use cases and recommended backend shape |
-| `matdaemon_generate_api_payload` | create a ready-to-send HTTP API job payload |
-| `matdaemon_generate_github_action` | create a GitHub Action benchmark snippet |
-| `matdaemon_smoke_benchmark` | run a bounded local benchmark for tool validation |
-
-Generic MCP config:
+Generic client config:
 
 ```json
 {
@@ -177,43 +87,45 @@ Generic MCP config:
 }
 ```
 
-For a local editable clone on Windows, use the Python module path if the `matdaemon` console script is not on PATH:
+## NEXUS federation
 
-```json
-{
-  "mcpServers": {
-    "matdaemon": {
-      "command": "python",
-      "args": ["-m", "matdaemon.mcp_server"]
-    }
-  }
-}
+MatDaemon is the **compute plane** in NEXUS. The ecosystem adapter in `matdaemon/ecosystem.py` accepts bounded `nexus.task.v1` work and emits NEXUS-compatible receipts.
+
+Supported federation behavior includes:
+
+- explicit compute-action allowlist;
+- task schema validation;
+- required wall-time/artifact budgets;
+- bounded matrix validation and compute;
+- telemetry-friendly timing metadata;
+- digest-backed `nexus.execution-receipt.v1`;
+- no identity/policy ownership inside the compute worker.
+
+The component declaration is [`ecosystem.surface.json`](ecosystem.surface.json).
+
+Typical flow:
+
+```text
+POCKET/NEXUS task
+   -> budget validation
+   -> MatDaemon compute
+   -> artifact
+   -> execution receipt
+   -> POCKET/Agent/Memory handoff
 ```
 
-See [docs/MCP.md](docs/MCP.md).
+## AI use cases
 
-## GitHub Callable Benchmarks
-
-```yaml
-- uses: ItsNotAILABS/MatDaemon/.github/actions/matdaemon-benchmark@main
-  with:
-    profile: ai
-    backends: numpy tiled
-    repetitions: "1"
-    strict: "true"
+```text
+agent memory routing
+local RAG similarity
+embedding projection
+attention score blocks
+simulation transitions
+physics algorithms
+small specialist/MoE compute
+benchmark workers
 ```
-
-The action produces JSON and Markdown benchmark artifacts that can be attached to releases, issues, launch posts, or hardware proof notes. See [docs/GITHUB_ACTION.md](docs/GITHUB_ACTION.md).
-
-## AI Use Cases
-
-| Use case | Shape | Recommended backend |
-| --- | --- | --- |
-| Agent memory routing | `queries[M, D] @ memories[N, D].T` | `auto` |
-| Local RAG similarity | `queries[M, D] @ docs[N, D].T` | `auto` |
-| Embedding projection | `embeddings[B, Din] @ weights[Din, Dout]` | `numpy` |
-| Attention-style score blocks | `Q[T, D] @ K[S, D].T` | `tiled` |
-| Simulation worker steps | `state[M, K] @ transition[K, N]` | `auto` |
 
 Examples:
 
@@ -227,72 +139,53 @@ python examples/local_rag_similarity.py
 ```bash
 python benchmarks/benchmark_suite.py --quick
 python benchmarks/benchmark_suite.py --profile ai --backends auto numpy tiled --output benchmarks/results-ai
-python benchmarks/benchmark_suite.py --profile launch --backends numpy tiled --strict --output benchmarks/results
 ```
 
-When `--output` is provided, MatDaemon writes:
+With `--output`, MatDaemon writes machine-readable JSON plus Markdown benchmark evidence.
 
-- `benchmark-results.json`
-- `benchmark-results.md`
+## Docker
 
-## Publish
+```bash
+docker compose up --build
+```
 
-This repo includes `.github/workflows/publish.yml` for PyPI Trusted Publishing. After the PyPI pending publisher is configured for `ItsNotAILABS/MatDaemon` and workflow `publish.yml`, publish a GitHub release such as `v0.3.2` to upload the package.
+## Verify
 
-See [docs/PUBLISHING.md](docs/PUBLISHING.md).
+```bash
+python -m pip install -e ".[dev,api]"
+pytest -q
+python -m compileall -q matdaemon
+matdaemon platform
+```
 
-## CUDA Backend
-
-MatDaemon preserves the specialized CUDA RawKernel backend under:
+## Repository map
 
 ```text
-backends/cuda_backend.py
+matdaemon/            SDK, daemon, API, MCP and ecosystem adapter
+backends/             NumPy/tiled/CUDA compute backends
+tests/                correctness and contract tests
+benchmarks/           benchmark harness
+examples/             agent/RAG examples
+docs/                 platform, MCP, cloud, publishing and benchmark guides
+ecosystem.surface.json
 ```
 
-The legacy misspelled path remains as a compatibility shim:
+## Documentation
 
-```text
-backends/cude_backend.py
-```
+- [`docs/PLATFORM.md`](docs/PLATFORM.md)
+- [`docs/MCP.md`](docs/MCP.md)
+- [`docs/CLOUD.md`](docs/CLOUD.md)
+- [`docs/BENCHMARKING.md`](docs/BENCHMARKING.md)
+- [`docs/PUBLISHING.md`](docs/PUBLISHING.md)
 
-CPU installs stay lightweight. CUDA imports are optional and only required when `backend="cuda"` is requested on a compatible GPU host.
+## Ecosystem
 
-## Runtime Stack
-
-```mermaid
-flowchart LR
-    clients[SDK / CLI / API / MCP / HTTP Tool API / GitHub Action]
-    contracts[Platform manifest / use cases / tool schemas / benchmark profiles]
-    orchestration[MatDaemon queue / API jobs / MCP tools / HTTP tools]
-    compute[auto / numpy / tiled / cuda]
-    proof[tests / CI / benchmark artifacts]
-
-    clients --> contracts --> orchestration --> compute --> proof
-```
-
-## Production Proof Gates
-
-| Gate | Evidence |
-| --- | --- |
-| Correctness | matrix outputs tested against expected NumPy-compatible results |
-| Platform | health, manifest, use cases, sync jobs, async jobs, and HTTP tools covered by API tests |
-| Agent surface | self-contained MCP server exposes bounded JSON-RPC tools without external MCP dependencies |
-| Cloud surface | HTTP tool API exposes the MCP tool suite to hosted platforms without shell access |
-| Benchmark | suite writes JSON and Markdown artifacts with strict failure mode |
-| Packaging | package extras, console script, Dockerfile, publish workflow, docs, and GitHub Action surface |
-
-## Docs
-
-- [Platform guide](docs/PLATFORM.md)
-- [MCP guide](docs/MCP.md)
-- [Cloud and coding platform guide](docs/CLOUD.md)
-- [Publishing guide](docs/PUBLISHING.md)
-- [GitHub Action guide](docs/GITHUB_ACTION.md)
-- [Benchmark guide](docs/BENCHMARKING.md)
-- [Product surface](docs/PRODUCT.md)
-- [Launch checklist](docs/LAUNCH.md)
-- [Repository metadata](docs/METADATA.md)
+- [NEXUS](https://github.com/ItsNotAILABS/nexus) — task/protocol federation
+- [POCKET](https://github.com/ItsNotAILABS/pocket) — identity/policy/product host
+- [POCKET Agent](https://github.com/ItsNotAILABS/pocket-agent) — long-running execution
+- [CAPSULA](https://github.com/ItsNotAILABS/CAPSULA) — isolated runtime/build lane
+- [Medina Memory](https://github.com/ItsNotAILABS/MedinaMemorySystems) — durable outcomes
 
 ## License
 
-MIT License.
+MIT.
