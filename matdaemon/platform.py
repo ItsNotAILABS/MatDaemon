@@ -28,7 +28,12 @@ MCP_TOOLS = [
     "matdaemon_embed_text",
     "matdaemon_text_similarity_top_k",
     "matdaemon_train_classifier",
+    "matdaemon_train_mixture",
     "matdaemon_use_cases",
+    "matdaemon_physics_algorithms",
+    "matdaemon_pairwise_distances",
+    "matdaemon_ising_energy",
+    "matdaemon_boltzmann_distribution",
     "matdaemon_generate_api_payload",
     "matdaemon_generate_github_action",
     "matdaemon_smoke_benchmark",
@@ -81,7 +86,7 @@ PLATFORM_SURFACES: list[dict[str, str]] = [
         "entrypoint": "matdaemon mcp",
         "contract": ", ".join(MCP_TOOLS),
         "operator": "MCP-compatible AI client or coding platform",
-        "value": "Let coding agents discover, validate, benchmark, and invoke matrix compute over stdio without broad machine access.",
+        "value": "Let coding agents discover, validate, benchmark, train specialists, and invoke matrix/physics compute over stdio without broad machine access.",
     },
     {
         "id": "github-action",
@@ -103,14 +108,15 @@ PLATFORM_SURFACES: list[dict[str, str]] = [
 
 RUNTIME_STACK: list[dict[str, str]] = [
     {"layer": "client", "role": "SDK, CLI, HTTP, MCP, cloud tool API, or GitHub Action caller"},
-    {"layer": "contracts", "role": "typed payloads, platform manifest, use-case registry, benchmark profiles, MCP tool schemas"},
+    {"layer": "contracts", "role": "typed payloads, platform manifest, use-case/physics registries, benchmark profiles, MCP tool schemas"},
     {"layer": "orchestration", "role": "MatDaemon queue, API job lifecycle, CLI dispatch, MCP JSON-RPC tools, HTTP tool calls"},
     {"layer": "compute", "role": "auto, numpy, tiled CPU, or optional CUDA RawKernel backend"},
-    {"layer": "proof", "role": "unit tests, API lifecycle tests, MCP tool tests, HTTP tool API tests, benchmark JSON, benchmark Markdown, CI artifacts"},
+    {"layer": "intelligence", "role": "small classifier and mixture-of-experts training routed through MatDaemon matmul"},
+    {"layer": "proof", "role": "unit tests, API lifecycle tests, MCP tool tests, physics/MoE tests, benchmark JSON, benchmark Markdown, CI artifacts"},
 ]
 
 PROOF_GATES: list[dict[str, str]] = [
-    {"gate": "correctness", "evidence": "matrix outputs validated against NumPy-compatible expected results"},
+    {"gate": "correctness", "evidence": "matrix, physics and model outputs validated against deterministic expected results"},
     {"gate": "platform", "evidence": "health, platform manifest, use cases, sync jobs, async jobs, and HTTP tools covered by API tests"},
     {"gate": "agent surface", "evidence": "self-contained MCP server exposes bounded JSON-RPC tools without external MCP dependencies"},
     {"gate": "cloud surface", "evidence": "HTTP tool API exposes the MCP tool suite to hosted platforms without shell access"},
@@ -125,7 +131,7 @@ def get_platform_manifest() -> dict[str, Any]:
         "name": "MatDaemon",
         "version": _package_version(),
         "status": "production-beta",
-        "tagline": "AI-native matrix compute platform for agents, RAG, simulations, and ML automation.",
+        "tagline": "AI-native matrix compute platform for agents, RAG, simulations, physics, and ML automation.",
         "surfaces": PLATFORM_SURFACES,
         "runtime_stack": RUNTIME_STACK,
         "use_cases": USE_CASES,
