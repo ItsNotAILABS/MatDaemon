@@ -20,6 +20,13 @@ import numpy as np
 
 from .matdaemon import cuda_available, matmul, validate_matrices
 from .moe import MixtureOfExperts
+from .physics import (
+    PHYSICS_ALGORITHMS,
+    boltzmann_distribution,
+    get_physics_algorithm,
+    ising_energy,
+    pairwise_distances,
+)
 from .platform import get_platform_manifest
 from .text import hashing_embed, text_similarity_top_k
 from .train import train_classifier
@@ -30,7 +37,7 @@ DType = Literal["float32", "float64"]
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "MatDaemon", "version": "0.3.1"}
+SERVER_INFO = {"name": "MatDaemon", "version": "0.3.2"}
 
 
 def _json_text(payload: dict[str, Any]) -> dict[str, Any]:
@@ -185,6 +192,37 @@ def tool_use_cases(arguments: dict[str, Any]) -> dict[str, Any]:
     return {"use_cases": USE_CASES}
 
 
+def tool_physics_algorithms(arguments: dict[str, Any]) -> dict[str, Any]:
+    algorithm_id = arguments.get("id")
+    if algorithm_id:
+        algorithm = get_physics_algorithm(str(algorithm_id))
+        if algorithm is None:
+            raise ValueError(f"Unknown physics algorithm: {algorithm_id}")
+        return {"algorithm": algorithm}
+    return {"algorithms": PHYSICS_ALGORITHMS, "count": len(PHYSICS_ALGORITHMS)}
+
+
+def tool_pairwise_distances(arguments: dict[str, Any]) -> dict[str, Any]:
+    backend = arguments.get("backend", "auto")
+    dist = pairwise_distances(arguments.get("points", []), backend=backend)
+    return {"distances": dist.tolist(), "shape": list(dist.shape), "backend": backend}
+
+
+def tool_ising_energy(arguments: dict[str, Any]) -> dict[str, Any]:
+    energy = ising_energy(
+        arguments.get("spins", []),
+        arguments.get("adjacency", []),
+        coupling=float(arguments.get("coupling", 1.0)),
+        field=float(arguments.get("field", 0.0)),
+    )
+    return {"energy": energy}
+
+
+def tool_boltzmann_distribution(arguments: dict[str, Any]) -> dict[str, Any]:
+    probs = boltzmann_distribution(arguments.get("energies", []), kt=float(arguments.get("kt", 1.0)))
+    return {"probabilities": probs.tolist()}
+
+
 def tool_generate_api_payload(arguments: dict[str, Any]) -> dict[str, Any]:
     return {
         "endpoint": "/v1/jobs/matmul" if arguments.get("async_job", True) else "/v1/matmul",
@@ -249,6 +287,10 @@ TOOL_HANDLERS: dict[str, ToolHandler] = {
     "matdaemon_train_classifier": tool_train_classifier,
     "matdaemon_train_mixture": tool_train_mixture,
     "matdaemon_use_cases": tool_use_cases,
+    "matdaemon_physics_algorithms": tool_physics_algorithms,
+    "matdaemon_pairwise_distances": tool_pairwise_distances,
+    "matdaemon_ising_energy": tool_ising_energy,
+    "matdaemon_boltzmann_distribution": tool_boltzmann_distribution,
     "matdaemon_generate_api_payload": tool_generate_api_payload,
     "matdaemon_generate_github_action": tool_generate_github_action,
     "matdaemon_smoke_benchmark": tool_smoke_benchmark,
@@ -387,6 +429,52 @@ TOOLS: list[dict[str, Any]] = [
         "name": "matdaemon_use_cases",
         "description": "List all AI use cases, or fetch one use case by id.",
         "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "additionalProperties": False},
+    },
+    {
+        "name": "matdaemon_physics_algorithms",
+        "description": "List the physics algorithm registry, or fetch one algorithm by id.",
+        "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "additionalProperties": False},
+    },
+    {
+        "name": "matdaemon_pairwise_distances",
+        "description": "Compute a Euclidean distance matrix with the Gram-matrix matmul identity.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "points": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+                "backend": {"type": "string", "enum": ["auto", "numpy", "tiled", "cuda"], "default": "auto"},
+            },
+            "required": ["points"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "matdaemon_ising_energy",
+        "description": "Compute Ising Hamiltonian energy for a spin configuration and adjacency matrix.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "spins": {"type": "array", "items": {"type": "number"}},
+                "adjacency": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+                "coupling": {"type": "number", "default": 1.0},
+                "field": {"type": "number", "default": 0.0},
+            },
+            "required": ["spins", "adjacency"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "matdaemon_boltzmann_distribution",
+        "description": "Compute normalized Boltzmann occupation probabilities for energy levels.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "energies": {"type": "array", "items": {"type": "number"}},
+                "kt": {"type": "number", "default": 1.0},
+            },
+            "required": ["energies"],
+            "additionalProperties": False,
+        },
     },
     {
         "name": "matdaemon_generate_api_payload",
