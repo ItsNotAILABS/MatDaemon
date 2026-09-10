@@ -207,6 +207,86 @@ def matmul(
     return selected_backend.matmul(A, B)
 
 
+def _validate_batched(A: np.ndarray, B: np.ndarray) -> tuple:
+    """Validate ``(..., m, k) @ (..., k, n)``; return ``(batch_shape, m, k, n)``."""
+    if not isinstance(A, np.ndarray) or not isinstance(B, np.ndarray):
+        raise TypeError("Both inputs must be numpy.ndarray instances.")
+    if A.ndim < 2 or B.ndim < 2:
+        raise ValueError(f"Inputs must be at least 2D. Matrix A: {A.ndim}D, Matrix B: {B.ndim}D.")
+    if A.shape[-1] != B.shape[-2]:
+        raise ValueError(
+            "Dimension mismatch for multiplication: "
+            f"A inner dim ({A.shape[-1]}) must match B inner dim ({B.shape[-2]})."
+        )
+    try:
+        batch_shape = np.broadcast_shapes(A.shape[:-2], B.shape[:-2])
+    except ValueError:
+        raise ValueError(
+            "Batch dimensions are not broadcastable: "
+            f"{A.shape[:-2]} vs {B.shape[:-2]}."
+        )
+    return batch_shape, A.shape[-2], A.shape[-1], B.shape[-1]
+
+
+def batched_matmul(
+    A: np.ndarray,
+    B: np.ndarray,
+    backend: BackendName = "auto",
+    memory_policy: Optional[MemoryPolicy] = None,
+) -> np.ndarray:
+    """Batched matrix multiply: ``(..., m, k) @ (..., k, n) -> (..., m, n)``.
+
+    The backend is resolved once and the NumPy backend issues a single stacked
+    multiply (no per-slice Python-loop overhead); other backends iterate the
+    flattened batch internally. This is the fast path for multi-head attention
+    score blocks, batched projections, and per-sample transforms.
+    """
+    batch_shape, m, k, n = _validate_batched(A, B)
+    Ab = np.broadcast_to(A, batch_shape + (m, k))
+    Bb = np.broadcast_to(B, batch_shape + (k, n))
+    # Representative 2D slices let the memory policy pick a backend once.
+    selected = resolve_backend(
+        backend=backend,
+        memory_policy=memory_policy,
+        A=np.empty((m, k), dtype=A.dtype),
+        B=np.empty((k, n), dtype=B.dtype),
+    )
+    if selected.name == "numpy":
+        return np.matmul(Ab, Bb)
+    flat_a = Ab.reshape(-1, m, k)
+    flat_b = Bb.reshape(-1, k, n)
+    out = np.empty(batch_shape + (m, n), dtype=np.result_type(A.dtype, B.dtype))
+    flat_out = out.reshape(-1, m, n)
+    for i in range(flat_a.shape[0]):
+        flat_out[i] = selected.matmul(flat_a[i], flat_b[i])
+    return out
+
+
+def attention_scores(
+    Q: np.ndarray,
+    K: np.ndarray,
+    backend: BackendName = "auto",
+    memory_policy: Optional[MemoryPolicy] = None,
+) -> np.ndarray:
+    """Multi-head attention score blocks: ``Q, K`` shaped ``(heads, seq, d)``.
+
+    Returns ``Q @ K^T`` per head with shape ``(heads, seq, seq)`` in a single
+    batched call: one validation and one backend resolution instead of one per
+    head, with no per-head transpose bookkeeping at the call site. Throughput
+    is on par with a per-head :func:`matmul` loop on BLAS-backed NumPy (small
+    per-head GEMMs saturate the same either way); the strategic value is the
+    API -- a fused FlashAttention-style kernel can slot in behind it later.
+    """
+    if not isinstance(Q, np.ndarray) or not isinstance(K, np.ndarray):
+        raise TypeError("Q and K must be numpy.ndarray instances.")
+    if Q.ndim != 3 or K.ndim != 3:
+        raise ValueError(f"Q and K must be 3D (heads, seq, d). Got {Q.ndim}D and {K.ndim}D.")
+    if Q.shape != K.shape:
+        raise ValueError(f"Q and K shapes must match. Got {Q.shape} vs {K.shape}.")
+    Kt = np.ascontiguousarray(K.transpose(0, 2, 1))
+    return batched_matmul(Q, Kt, backend=backend, memory_policy=memory_policy)
+
+
 class MatDaemon:
     """High-level SDK object for synchronous and asynchronous matrix jobs."""
 

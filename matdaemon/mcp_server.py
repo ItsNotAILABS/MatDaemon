@@ -28,6 +28,7 @@ from .physics import (
     pairwise_distances,
 )
 from .platform import get_platform_manifest
+from .similarity import similarity_top_k
 from .text import hashing_embed, text_similarity_top_k
 from .train import train_classifier
 from .use_cases import USE_CASES, get_use_case
@@ -102,26 +103,12 @@ def tool_matmul(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def tool_similarity_top_k(arguments: dict[str, Any]) -> dict[str, Any]:
-    backend = arguments.get("backend", "auto")
-    k = int(arguments.get("k", 5))
-    Q = np.asarray(arguments.get("queries", []), dtype=np.float32)
-    C = np.asarray(arguments.get("candidates", []), dtype=np.float32)
-    if Q.ndim != 2 or C.ndim != 2:
-        raise ValueError("queries and candidates must be 2D arrays")
-    if Q.shape[1] != C.shape[1]:
-        raise ValueError("queries and candidates must have the same embedding dimension")
-    k = max(1, min(k, C.shape[0]))
-    Q = Q / (np.linalg.norm(Q, axis=1, keepdims=True) + 1e-8)
-    C = C / (np.linalg.norm(C, axis=1, keepdims=True) + 1e-8)
-    scores = matmul(Q, C.T, backend=backend)
-    top_k = np.argsort(-scores, axis=1)[:, :k]
-    top_scores = np.take_along_axis(scores, top_k, axis=1)
-    return {
-        "top_k": top_k.tolist(),
-        "top_scores": top_scores.tolist(),
-        "scores_shape": list(scores.shape),
-        "backend": backend,
-    }
+    return similarity_top_k(
+        arguments.get("queries", []),
+        arguments.get("candidates", []),
+        k=int(arguments.get("k", 5)),
+        backend=arguments.get("backend", "auto"),
+    )
 
 
 def tool_embed_text(arguments: dict[str, Any]) -> dict[str, Any]:

@@ -134,11 +134,22 @@ python examples/agent_embedding_router.py
 python examples/local_rag_similarity.py
 ```
 
+```python
+import matdaemon as md
+
+# Attention score blocks: (heads, seq, d) -> (heads, seq, seq), one call
+scores = md.attention_scores(Q, K)
+
+# RAG over real neural embeddings (any encoder): top-k cosine ranking
+hits = md.similarity_top_k(query_vectors, doc_vectors, k=10)
+```
+
 ## Benchmarks
 
 ```bash
 python benchmarks/benchmark_suite.py --quick
 python benchmarks/benchmark_suite.py --profile ai --backends auto numpy tiled --output benchmarks/results-ai
+python benchmarks/ai_workloads.py   # attention / FFN / RAG / MoE shapes, writes benchmarks/results/ai_workloads.json
 ```
 
 With `--output`, MatDaemon writes machine-readable JSON plus Markdown benchmark evidence.

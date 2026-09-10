@@ -22,7 +22,7 @@ from typing import Sequence
 
 import numpy as np
 
-from .matdaemon import matmul
+from .similarity import similarity_top_k
 
 
 def _stable_hash(token: str) -> int:
@@ -104,24 +104,14 @@ def text_similarity_top_k(
 ) -> dict:
     """Rank ``candidates`` against ``queries`` by lexical cosine similarity.
 
-    Composes :func:`hashing_embed` with the same normalized-matmul + top-k that
-    powers ``similarity_top_k``, so callers can rank raw strings in one call.
+    Composes :func:`hashing_embed` with :func:`similarity_top_k`, so callers
+    can rank raw strings in one call.
 
     Returns a dict with ``top_k`` (candidate indexes per query), ``top_scores``,
-    ``scores_shape``, ``dim``, and ``backend``.
+    ``scores_shape``, ``dim``, ``backend``, and ``duration_seconds``.
     """
     if not candidates:
         raise ValueError("candidates must be non-empty")
     q = hashing_embed(queries, dim=dim, word_ngram=word_ngram, char_ngram=char_ngram, normalize=True)
     c = hashing_embed(candidates, dim=dim, word_ngram=word_ngram, char_ngram=char_ngram, normalize=True)
-    scores = matmul(q, c.T, backend=backend)
-    k = max(1, min(k, len(candidates)))
-    top_k = np.argsort(-scores, axis=1)[:, :k]
-    top_scores = np.take_along_axis(scores, top_k, axis=1)
-    return {
-        "top_k": top_k.tolist(),
-        "top_scores": top_scores.tolist(),
-        "scores_shape": list(scores.shape),
-        "dim": dim,
-        "backend": backend,
-    }
+    return similarity_top_k(q, c, k=k, backend=backend, normalize=False)

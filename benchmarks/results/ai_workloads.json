@@ -1,0 +1,60 @@
+{
+ "workloads": [
+  {
+   "workload": "attention_qk_seq1024",
+   "description": "QK^T, 32 heads x d=128",
+   "flops": 8589934592,
+   "seconds": 0.4182,
+   "gflops": 20.5,
+   "per_head_loop_seconds": 0.6919,
+   "speedup_vs_loop": 1.65
+  },
+  {
+   "workload": "attention_qk_seq2048",
+   "description": "QK^T, 32 heads x d=128",
+   "flops": 34359738368,
+   "seconds": 0.422,
+   "gflops": 81.4,
+   "per_head_loop_seconds": 2.0824,
+   "speedup_vs_loop": 4.93
+  },
+  {
+   "workload": "attention_qk_seq4096",
+   "description": "QK^T, 32 heads x d=128",
+   "flops": 137438953472,
+   "seconds": 2.5458,
+   "gflops": 54.0,
+   "per_head_loop_seconds": 2.7122,
+   "speedup_vs_loop": 1.07
+  },
+  {
+   "workload": "ffn_7b_block",
+   "description": "FFN 2048 tok, 4096->16384->4096",
+   "flops": 549755813888,
+   "seconds": 4.9892,
+   "gflops": 110.2
+  },
+  {
+   "workload": "rag_top10_50k",
+   "description": "top-10 over 50k x 768 (min of 5)",
+   "flops": 76800000,
+   "seconds": 0.004,
+   "gflops": 19.3,
+   "duration_seconds_reported": 0.004693
+  },
+  {
+   "workload": "moe_gating",
+   "description": "4096 tok x 4096 -> 8 experts",
+   "flops": 268435456,
+   "seconds": 0.0165,
+   "gflops": 16.3
+  }
+ ],
+ "provenance": {
+  "timestamp_utc": "2026-09-10T00:58:53.018326+00:00",
+  "matdaemon": "0.3.2",
+  "numpy": "2.5.3",
+  "python": "3.12.3",
+  "sha256": "14e5d5415a0127cc35971bb4f9c5161c772fdd6971e563f65fdeb81ee54864d3"
+ }
+}
