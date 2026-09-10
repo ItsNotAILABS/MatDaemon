@@ -71,3 +71,6 @@ venv.bak/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# per-machine calibration cache (recalibrated on each host)
+benchmarks/results/machine_peak.json

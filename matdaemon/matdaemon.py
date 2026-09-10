@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import queue
 import signal
 import sys
@@ -285,6 +286,39 @@ def attention_scores(
         raise ValueError(f"Q and K shapes must match. Got {Q.shape} vs {K.shape}.")
     Kt = np.ascontiguousarray(K.transpose(0, 2, 1))
     return batched_matmul(Q, Kt, backend=backend, memory_policy=memory_policy)
+
+
+def attention_block(
+    Q: np.ndarray,
+    K: np.ndarray,
+    V: np.ndarray,
+    backend: BackendName = "auto",
+    memory_policy: Optional[MemoryPolicy] = None,
+) -> np.ndarray:
+    """Full multi-head attention block: ``softmax(Q @ K^T / sqrt(d)) @ V``.
+
+    Args:
+        Q, K, V: ``(heads, seq, d)`` float arrays.
+
+    Returns:
+        ``(heads, seq, d)`` attention output. Softmax is numerically stable
+        (row-max subtraction) and the whole op routes through
+        :func:`attention_scores` / :func:`batched_matmul`, so backend
+        selection and validation apply end to end.
+    """
+    for name, X in (("Q", Q), ("K", K), ("V", V)):
+        if not isinstance(X, np.ndarray):
+            raise TypeError(f"{name} must be a numpy.ndarray instance.")
+        if X.ndim != 3:
+            raise ValueError(f"{name} must be 3D (heads, seq, d). Got {X.ndim}D.")
+    if not (Q.shape == K.shape == V.shape):
+        raise ValueError(f"Q, K, V shapes must match. Got {Q.shape}, {K.shape}, {V.shape}.")
+    scores = attention_scores(Q, K, backend=backend, memory_policy=memory_policy)
+    scores = scores / math.sqrt(Q.shape[-1])
+    scores = scores - scores.max(axis=-1, keepdims=True)
+    np.exp(scores, out=scores)
+    scores = scores / scores.sum(axis=-1, keepdims=True)
+    return batched_matmul(scores, V, backend=backend, memory_policy=memory_policy)
 
 
 class MatDaemon:

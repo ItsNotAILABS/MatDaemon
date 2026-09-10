@@ -63,3 +63,27 @@ def test_attention_scores_errors(rng):
     with pytest.raises(ValueError):
         md.attention_scores(rng.standard_normal((16, 8), dtype=np.float32),
                             rng.standard_normal((16, 8), dtype=np.float32))
+
+
+def test_attention_block_matches_reference(rng):
+    heads, seq, d = 2, 32, 16
+    Q = (rng.standard_normal((heads, seq, d)) * 0.5).astype(np.float32)
+    K = (rng.standard_normal((heads, seq, d)) * 0.5).astype(np.float32)
+    V = (rng.standard_normal((heads, seq, d)) * 0.5).astype(np.float32)
+    out = md.attention_block(Q, K, V)
+    assert out.shape == (heads, seq, d)
+    Q64, K64, V64 = (x.astype(np.float64) for x in (Q, K, V))
+    sc = Q64 @ K64.transpose(0, 2, 1) / np.sqrt(d)
+    sc = sc - sc.max(axis=-1, keepdims=True)
+    e = np.exp(sc)
+    ref = (e / e.sum(axis=-1, keepdims=True)) @ V64
+    np.testing.assert_allclose(out, ref, rtol=1e-4, atol=1e-4)
+
+
+def test_attention_block_errors(rng):
+    good = rng.standard_normal((2, 8, 4), dtype=np.float32)
+    bad2d = rng.standard_normal((8, 4), dtype=np.float32)
+    with pytest.raises(ValueError):
+        md.attention_block(good, good, bad2d)
+    with pytest.raises(ValueError):
+        md.attention_block(good, rng.standard_normal((2, 8, 5), dtype=np.float32), good)

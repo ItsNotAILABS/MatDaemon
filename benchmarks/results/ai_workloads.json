@@ -1,60 +1,280 @@
 {
  "workloads": [
   {
-   "workload": "attention_qk_seq1024",
-   "description": "QK^T, 32 heads x d=128",
+   "workload": "attention_block_seq512",
+   "flops": 2164260864,
+   "bytes": 83886080,
+   "times": {
+    "min": 0.028633,
+    "median": 0.032613,
+    "p90": 0.06195
+   },
+   "repeats": 5,
+   "gflops_median": 66.4,
+   "gbps_median": 2.6,
+   "arith_intensity_flop_per_byte": 25.8,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 159.2,
+   "pct_of_roofline": 41.7,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   },
+   "residual_max_abs": 5.6102724937945325e-08,
+   "residual_relative": 1.8762304918887573e-07
+  },
+  {
+   "workload": "attention_block_seq1024",
+   "flops": 8657043456,
+   "bytes": 301989888,
+   "times": {
+    "min": 0.139124,
+    "median": 0.168272,
+    "p90": 0.170473
+   },
+   "repeats": 5,
+   "gflops_median": 51.4,
+   "gbps_median": 1.8,
+   "arith_intensity_flop_per_byte": 28.67,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 159.2,
+   "pct_of_roofline": 32.3,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   },
+   "residual_max_abs": 4.770366482387267e-08,
+   "residual_relative": 1.8535688636021047e-07
+  },
+  {
+   "workload": "attention_block_seq2048",
+   "flops": 34628173824,
+   "bytes": 1140850688,
+   "times": {
+    "min": 0.520051,
+    "median": 0.539632,
+    "p90": 1.019144
+   },
+   "repeats": 5,
+   "gflops_median": 64.2,
+   "gbps_median": 2.1,
+   "arith_intensity_flop_per_byte": 30.35,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 159.2,
+   "pct_of_roofline": 40.3,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   },
+   "residual_max_abs": 5.916116357918e-08,
+   "residual_relative": 2.7311321111495184e-07
+  },
+  {
+   "workload": "qk_scores_seq1024",
    "flops": 8589934592,
-   "seconds": 0.4182,
-   "gflops": 20.5,
-   "per_head_loop_seconds": 0.6919,
-   "speedup_vs_loop": 1.65
+   "bytes": 167772160,
+   "times": {
+    "min": 0.092488,
+    "median": 0.097058,
+    "p90": 0.140258
+   },
+   "repeats": 5,
+   "gflops_median": 88.5,
+   "gbps_median": 1.7,
+   "arith_intensity_flop_per_byte": 51.2,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 159.2,
+   "pct_of_roofline": 55.6,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   }
   },
   {
-   "workload": "attention_qk_seq2048",
-   "description": "QK^T, 32 heads x d=128",
+   "workload": "qk_scores_seq2048",
    "flops": 34359738368,
-   "seconds": 0.422,
-   "gflops": 81.4,
-   "per_head_loop_seconds": 2.0824,
-   "speedup_vs_loop": 4.93
+   "bytes": 603979776,
+   "times": {
+    "min": 0.315821,
+    "median": 0.34292,
+    "p90": 0.865282
+   },
+   "repeats": 5,
+   "gflops_median": 100.2,
+   "gbps_median": 1.8,
+   "arith_intensity_flop_per_byte": 56.89,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 159.2,
+   "pct_of_roofline": 62.9,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   }
   },
   {
-   "workload": "attention_qk_seq4096",
-   "description": "QK^T, 32 heads x d=128",
+   "workload": "qk_scores_seq4096",
    "flops": 137438953472,
-   "seconds": 2.5458,
-   "gflops": 54.0,
-   "per_head_loop_seconds": 2.7122,
-   "speedup_vs_loop": 1.07
+   "bytes": 2281701376,
+   "times": {
+    "min": 1.419373,
+    "median": 2.016957,
+    "p90": 3.05362
+   },
+   "repeats": 5,
+   "gflops_median": 68.1,
+   "gbps_median": 1.1,
+   "arith_intensity_flop_per_byte": 60.24,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 159.2,
+   "pct_of_roofline": 42.8,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   }
   },
   {
-   "workload": "ffn_7b_block",
-   "description": "FFN 2048 tok, 4096->16384->4096",
-   "flops": 549755813888,
-   "seconds": 4.9892,
-   "gflops": 110.2
+   "workload": "ffn_block_7b",
+   "flops": 549839699968,
+   "bytes": 1140850688,
+   "times": {
+    "min": 3.702294,
+    "median": 3.801157,
+    "p90": 3.822255
+   },
+   "repeats": 5,
+   "gflops_median": 144.7,
+   "gbps_median": 0.3,
+   "arith_intensity_flop_per_byte": 481.96,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 159.2,
+   "pct_of_roofline": 90.9,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   },
+   "residual_max_abs": 4.442127018444708e-07,
+   "residual_relative": 1.6802180180404342e-07
+  },
+  {
+   "workload": "moe_block_top1",
+   "flops": 8608808960,
+   "bytes": 163643392,
+   "times": {
+    "min": 0.089134,
+    "median": 0.09158,
+    "p90": 0.096221
+   },
+   "repeats": 5,
+   "gflops_median": 94.0,
+   "gbps_median": 1.8,
+   "arith_intensity_flop_per_byte": 52.61,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 159.2,
+   "pct_of_roofline": 59.0,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   }
   },
   {
    "workload": "rag_top10_50k",
-   "description": "top-10 over 50k x 768 (min of 5)",
    "flops": 76800000,
-   "seconds": 0.004,
-   "gflops": 19.3,
-   "duration_seconds_reported": 0.004693
-  },
-  {
-   "workload": "moe_gating",
-   "description": "4096 tok x 4096 -> 8 experts",
-   "flops": 268435456,
-   "seconds": 0.0165,
-   "gflops": 16.3
+   "bytes": 153803072,
+   "times": {
+    "min": 0.004222,
+    "median": 0.004292,
+    "p90": 0.00503
+   },
+   "repeats": 5,
+   "gflops_median": 17.9,
+   "gbps_median": 35.8,
+   "arith_intensity_flop_per_byte": 0.5,
+   "flop_rules": {
+    "gemm": "2*M*N*K per multiply",
+    "softmax": "4 flops/element (max-sub, exp, sum, div)",
+    "relu": "1 flop/element",
+    "bias_add": "1 flop/element",
+    "gating_argmax": "not counted (index op, negligible)"
+   },
+   "roofline_gflops": 19.3,
+   "pct_of_roofline": 92.8,
+   "machine_peak": {
+    "peak_gflops": 159.2,
+    "peak_gbps": 38.6,
+    "gemm_n": 4096,
+    "triad_elements": 32000000
+   }
   }
  ],
  "provenance": {
-  "timestamp_utc": "2026-09-10T00:58:53.018326+00:00",
+  "timestamp_utc": "2026-09-10T02:05:35.576712+00:00",
   "matdaemon": "0.3.2",
-  "numpy": "2.5.3",
-  "python": "3.12.3",
-  "sha256": "14e5d5415a0127cc35971bb4f9c5161c772fdd6971e563f65fdeb81ee54864d3"
+  "methodology": "matdaemon/bench.py",
+  "quick": false,
+  "sha256": "8cb9a682037532e3ff4ac45a648a71fbbcb510d087a9839625dc475ba3361157"
  }
 }

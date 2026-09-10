@@ -149,10 +149,16 @@ hits = md.similarity_top_k(query_vectors, doc_vectors, k=10)
 ```bash
 python benchmarks/benchmark_suite.py --quick
 python benchmarks/benchmark_suite.py --profile ai --backends auto numpy tiled --output benchmarks/results-ai
-python benchmarks/ai_workloads.py   # attention / FFN / RAG / MoE shapes, writes benchmarks/results/ai_workloads.json
+python benchmarks/ai_workloads.py   # kernel-grade attention / FFN / MoE / RAG benchmarks
 ```
 
 With `--output`, MatDaemon writes machine-readable JSON plus Markdown benchmark evidence.
+
+The AI workloads (`matdaemon/bench.py` methodology) are a substitute for
+kernel-level attention/FFN/MoE benchmarks: full ops (not just GEMMs),
+warmup + min/median/p90 wall times, explicit `2*M*N*K` FLOP accounting,
+bytes-moved -> GB/s, % of roofline vs calibrated machine peak, and float64
+residuals. See `docs/BENCHMARKING.md` and `benchmarks/results/ai_workloads.md`.
 
 ## Docker
 

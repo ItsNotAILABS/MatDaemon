@@ -9,6 +9,7 @@ from .matdaemon import (
     MatrixTask,
     MemoryPolicy,
     VectorizedMatrixMultiplier,
+    attention_block,
     attention_scores,
     batched_matmul,
     cuda_available,
@@ -25,6 +26,7 @@ from .physics import (
     pairwise_squared_distances,
 )
 from .platform import PLATFORM_SURFACES, get_platform_manifest
+from . import bench
 from .similarity import similarity_top_k
 from .text import hashing_embed, text_similarity_top_k
 from .train import train_classifier, train_logistic_regression, train_mlp
@@ -43,6 +45,8 @@ __all__ = [
     "PHYSICS_ALGORITHMS",
     "PLATFORM_SURFACES",
     "VectorizedMatrixMultiplier",
+    "attention_block",
+    "bench",
     "attention_scores",
     "batched_matmul",
     "cuda_available",

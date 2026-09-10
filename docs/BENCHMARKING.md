@@ -25,24 +25,43 @@ The AI profile covers embedding projection, attention-style blocks, RAG similari
 ## AI Workloads
 
 ```bash
-python benchmarks/ai_workloads.py
+python benchmarks/ai_workloads.py [--quick]
 ```
 
-Measures transformer/RAG shapes end to end and writes
-`benchmarks/results/ai_workloads.json` (with a sha256 provenance stamp):
+Kernel-grade AI benchmarks: full transformer ops (attention block, FFN with
+activation, top-1 MoE with routing), QK^T score blocks, and RAG retrieval.
+Writes `benchmarks/results/ai_workloads.json` (with a sha256 provenance
+stamp) and `benchmarks/results/ai_workloads.md` (results table).
 
-| Workload | Time (CPU, fp32) |
-|---|---|
-| Attention QK^T, 32 heads, seq 1024/2048/4096 | 0.42s / 0.42s / 2.55s |
-| FFN block, 2048 tokens, 4096->16384->4096 | 4.99s |
-| RAG top-10 over 50k x 768 (`similarity_top_k`) | 0.004s |
-| MoE gating, 4096 tokens -> 8 experts | 0.016s |
+### Methodology (`matdaemon/bench.py`)
+
+The discipline that lets these numbers substitute for kernel-level
+attention/FFN/MoE benchmarks:
+
+1. **Full ops, not just GEMMs.** Attention is `softmax(QK^T/sqrt(d))V`
+   end to end (`md.attention_block`); FFN includes bias + ReLU; MoE
+   includes gating matmul, argmax routing, and per-expert FFNs.
+2. **Honest timing.** Warmup, then `time.perf_counter` wall times --
+   min / median / p90 reported, never a single sample.
+3. **Explicit FLOP accounting.** `2*M*N*K` per GEMM; softmax 4 flops/elem
+   (max-sub, exp, sum, div); ReLU and bias-add 1 flop/elem. Documented in
+   `bench.FLOP_RULES`.
+4. **Bytes-moved accounting.** Every tensor read/write counted -> achieved
+   GB/s and arithmetic intensity (FLOP/byte) per workload.
+5. **Roofline.** `bench.calibrate()` measures this machine's peak GEMM
+   GFLOPS and STREAM-triad GB/s once (cached in
+   `benchmarks/results/machine_peak.json`); each workload reports % of
+   roofline = achieved / min(peak_compute, intensity * peak_bandwidth).
+6. **Float64 residuals.** Every workload ships a NumPy float64 residual
+   (max abs + relative) on a small shape -- a fast wrong number can't hide.
 
 New in this area: `md.batched_matmul` (`(..., m, k) @ (..., k, n)` in one
-call), `md.attention_scores(Q, K)` for multi-head score blocks, and the
-SDK-level `md.similarity_top_k` that accepts precomputed (e.g. neural)
-embeddings -- the MCP `matdaemon_similarity_top_k` tool now delegates to it,
-so there is a single top-k implementation.
+call), `md.attention_scores(Q, K)` for multi-head score blocks,
+`md.attention_block(Q, K, V)` for the full attention op, the SDK-level
+`md.similarity_top_k` that accepts precomputed (e.g. neural) embeddings,
+and the `matdaemon.bench` harness itself -- the MCP
+`matdaemon_similarity_top_k` tool delegates to the SDK, so there is a
+single top-k implementation.
 
 ## CUDA Profile
 
