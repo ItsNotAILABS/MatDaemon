@@ -9,6 +9,7 @@ except ImportError:
 
 from .backends.numpy_backend import NumPyBackend
 from .backends.cuda_backend import CUDABackend
+from .backends.go_backend import GoBackend
 
 
 class MatDaemon:
@@ -25,6 +26,8 @@ class MatDaemon:
                     "Install with: pip install cupy-cuda12x  (or cupy-cuda11x)"
                 )
             self.backend = CUDABackend(tile_size=tile_size)
+        elif backend == "go":
+            self.backend = GoBackend()
         else:
             self.backend = NumPyBackend()
 

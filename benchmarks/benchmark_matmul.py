@@ -36,7 +36,7 @@ def run_case(size: int, backend: str, seed: int) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sizes", nargs="+", type=int, default=[256, 512, 1024])
-    parser.add_argument("--backend", choices=["auto", "numpy", "tiled", "cuda"], default="auto")
+    parser.add_argument("--backend", choices=["auto", "numpy", "tiled", "cuda", "cuda_parity", "go"], default="auto")
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
     results = [run_case(size, args.backend, args.seed) for size in args.sizes]

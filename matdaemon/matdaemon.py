@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, Literal, Optional, Tuple, Union
 
 import numpy as np
 
-BackendName = Literal["auto", "numpy", "tiled", "cuda"]
+BackendName = Literal["auto", "numpy", "tiled", "cuda", "cuda_parity", "go"]
 TaskCallback = Callable[[str, Union[np.ndarray, Exception], float], None]
 
 logging.basicConfig(
@@ -161,6 +161,55 @@ class CUDABackend:
         return self._impl.matmul(A, B)
 
 
+class CudaParityBackend:
+    """CPU reference backend reproducing CUDA FP32 GEMM numerics.
+
+    Never touches a GPU (``runs_on_device`` is False): it is the
+    machine-checkable numerics contract a future real-CUDA kernel backend
+    must reproduce bit-identically. See
+    ``matdaemon/backends/cuda_parity_backend.py`` and ``PARITY_SPEC.md``.
+    """
+
+    name = "cuda_parity"
+
+    def __init__(self, **kwargs):
+        from .backends.cuda_parity_backend import CudaParityBackend as ParityImpl
+
+        self._impl = ParityImpl(**kwargs)
+
+    def matmul(self, A: np.ndarray, B: np.ndarray) -> np.ndarray:
+        validate_matrices(A, B)
+        return self._impl.matmul(A, B)
+
+    def __getattr__(self, item):
+        return getattr(self.__dict__["_impl"], item)
+
+
+class GoBackend:
+    """Backend whose matmul runs in the compiled Go compute core.
+
+    The Go binary (``matdaemon/backends/go/``) runs as a persistent
+    child process; this wrapper delegates to
+    ``matdaemon.backends.go_backend.GoBackend``. Numerics parity with
+    the NumPy reference is machine-checked in
+    ``tests/test_go_parity.py``.
+    """
+
+    name = "go"
+
+    def __init__(self, **kwargs):
+        from .backends.go_backend import GoBackend as GoImpl
+
+        self._impl = GoImpl(**kwargs)
+
+    def matmul(self, A: np.ndarray, B: np.ndarray) -> np.ndarray:
+        validate_matrices(A, B)
+        return self._impl.matmul(A, B)
+
+    def __getattr__(self, item):
+        return getattr(self.__dict__["_impl"], item)
+
+
 def cuda_available() -> bool:
     try:
         CUDABackend()
@@ -181,6 +230,10 @@ def resolve_backend(
         return TiledBackend(memory_policy)
     if backend == "cuda":
         return CUDABackend()
+    if backend == "cuda_parity":
+        return CudaParityBackend()
+    if backend == "go":
+        return GoBackend()
     if backend != "auto":
         raise ValueError(f"Unsupported backend: {backend}")
 
